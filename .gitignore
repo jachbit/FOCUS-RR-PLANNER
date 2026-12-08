@@ -1,0 +1,19 @@
+# F.O.C.U.S. RR Planner - no credentials in this project; docs\ (the built page) IS committed for GitHub Pages
+node_modules/
+backups/
+*.bak
+*_backup_*
+*.pdf
+*.csv
+.env
+*.token
+__pycache__/
+.DS_Store
+Thumbs.db
+
+# cheat sheet PDFs are generated; keep only the generator
+guide/superceded PDF/
+
+# the fixed-name cheat sheet copy IS published (Cheat Sheet button on the page)
+!public/FOCUS_RR_Planner_CheatSheet.pdf
+!docs/FOCUS_RR_Planner_CheatSheet.pdf

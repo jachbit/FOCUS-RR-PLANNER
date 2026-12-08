@@ -1,0 +1,57 @@
+import { EXIT_PRESETS, num, pct, reachChain } from '../../lib/engine'
+import { usePlanResult } from '../../lib/usePlanResult'
+import { Check, NumField, Row, Sec, Seg } from '../../components/ui'
+
+const n0 = (v: number | null) => v ?? 0
+const NAMES = ['T1', 'T2', 'Runner']
+
+export function ExitsWindow() {
+  const { plan: p, set, s } = usePlanResult()
+  const reach = reachChain(p)
+  const preset = EXIT_PRESETS.find(x => x.key === p.exitPreset)
+  const setR = (i: number, v: number) => { const r = [...p.r]; r[i] = v; set({ r, exitPreset: 'custom' }) }
+  const setQ = (i: number, v: number) => { const q = [...p.qty]; q[i] = Math.max(1, v); set({ qty: q }) }
+  const used = new Set(s.legs.map(l => l.src))
+  return (
+    <div className="frr">
+      <Sec>Scale-out plan</Sec>
+      <Seg value={p.exitPreset} onChange={k => { const x = EXIT_PRESETS.find(e => e.key === k); if (x) set({ exitPreset: k, r: [...x.r] }) }}
+        options={[...EXIT_PRESETS.map(x => ({ key: x.key, label: `${x.label} ${x.r.join(' / ')}R`, title: x.note })), { key: 'custom', label: 'Custom' }]} />
+      {preset && <div className="frr-note">{preset.note}.</div>}
+      <div className="frr-fields">
+        {p.r.map((r, i) => (
+          <NumField key={i} label={`${NAMES[i]} (R)${used.has(i) ? '' : ' - not used'}`} value={r} step={0.25} onChange={v => setR(i, n0(v))} />
+        ))}
+      </div>
+      <div className="frr-note">R = your stop distance. 1.5R on a 25 pt stop = 37.5 pts. With {s.contracts} contract{s.contracts === 1 ? '' : 's'} the plan
+        uses {s.legs.map(l => l.label).join(' + ') || 'no targets'}{s.contracts < p.r.length ? ' (fewer contracts than targets: T1 and the runner come first)' : ''}.</div>
+      <Check value={p.beAfterT1} onChange={v => set({ beAfterT1: v })} label="Move the stop to breakeven after T1 fills" />
+      <Check value={p.qtyAuto} onChange={v => set({ qtyAuto: v, qty: s.legs.map(l => l.qty).concat([1, 1, 1]).slice(0, 3) })}
+        label="Split contracts across the targets automatically" />
+      {!p.qtyAuto && (
+        <div className="frr-fields">
+          {s.legs.map((l, i) => <NumField key={i} label={`${l.label} contracts`} value={p.qty[i] ?? 1} min={1} onChange={v => setQ(i, n0(v))} />)}
+        </div>
+      )}
+      {!p.qtyAuto && p.qty.slice(0, s.legs.length).reduce((a, b) => a + b, 0) !== s.contracts &&
+        <div className="frr-warnbox">The target contracts must add up to {s.contracts}; using the automatic split until they do.</div>}
+
+      <Sec>Your odds (your own estimate)</Sec>
+      <div className="frr-fields">
+        <NumField label="Reach T1 %" value={p.pT1} onChange={v => set({ pT1: n0(v) })} step={5} />
+        <NumField label="Then reach T2 %" value={p.pT2} onChange={v => set({ pT2: n0(v) })} step={5} hint="once T1 is hit" />
+        <NumField label="Then reach runner %" value={p.pT3} onChange={v => set({ pT3: n0(v) })} step={5} hint="once T2 is hit" />
+      </div>
+      <div className="frr-rows">
+        {reach.map((x, i) => <Row key={i} k={`Chance to reach ${NAMES[i]}`} v={pct(x.p)} m={x.math} />)}
+      </div>
+      <div className="frr-note">These are guesses until you have a trade log: count how often your setups reach each target and put the real numbers here.</div>
+
+      <Sec>Entry (optional, for prices)</Sec>
+      <Seg value={p.direction} onChange={v => set({ direction: v })} options={[{ key: 'long', label: 'Long' }, { key: 'short', label: 'Short' }]} />
+      <div className="frr-fields">
+        <NumField label="Entry price" value={p.entry} step={0.25} onChange={v => set({ entry: v })} hint={p.entry == null ? 'empty = points only' : `stop ${num(s.stopPrice ?? 0)}`} />
+      </div>
+    </div>
+  )
+}
