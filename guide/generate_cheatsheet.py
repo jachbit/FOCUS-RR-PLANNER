@@ -60,7 +60,7 @@ TD_R   = S("tr", fontName="Helvetica-Bold", fontSize=6.8, textColor=RED_DARK,   
 DATE_STR = datetime.now().strftime("%Y-%m-%d")
 NOW_STR  = datetime.now().strftime("%Y-%m-%d %H:%M")
 
-APP_VERSION = "1.1.1"   # keep in step with src/lib/version.ts
+APP_VERSION = "1.1.2"   # keep in step with src/lib/version.ts
 PROJECT_TITLE = f"F.O.C.U.S.© — RR Planner v{APP_VERSION}  ·  Cheat Sheet"
 
 # ── Page count verification — MUST print "Total pages: 1" after build() ───────────────

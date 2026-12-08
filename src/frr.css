@@ -26,11 +26,11 @@
 .frr-tile .v { font-family: var(--font-mono); font-size: 20px; font-weight: 800; color: var(--accent); line-height: 1.2; }
 .frr-tile .s { font-size: 12px; font-weight: 600; color: var(--text); }
 .frr-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
-.frr-tbl th { text-align: left; padding: 4px 6px; font-weight: 800; color: var(--orange); border-bottom: 2px solid var(--border); white-space: nowrap; }
+.frr-tbl th { text-align: left; padding: 4px 6px; font-weight: 800; color: var(--orange); border-bottom: 2px solid var(--border); vertical-align: bottom; }
 .frr-tbl td { padding: 4px 6px; border-bottom: 1px solid var(--border-soft); font-weight: 700; color: var(--text); vertical-align: top; }
 .frr-tbl td.n { font-family: var(--font-mono); text-align: right; white-space: nowrap; }
 .frr-tbl th.n { text-align: right; }
-.frr-tbl td.m { font-weight: 600; min-width: 220px; }
+.frr-tbl td.m { font-weight: 600; min-width: 120px; overflow-wrap: anywhere; }  /* long math wraps inside the window, never cut off */
 .frr-tbl tr.hl td { background: color-mix(in oklab, var(--accent) 14%, transparent); }
 .pos { color: var(--up-text) !important; }
 .neg { color: var(--down-text) !important; }
