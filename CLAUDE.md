@@ -9,4 +9,4 @@
 - Cheat sheet: `guide/generate_cheatsheet.py` (from _TEMPLATES cheat sheet template; must print "Total pages: 1"; APP_VERSION there matches src/lib/version.ts; worked numbers are the starting plan - re-check if defaults change). Timestamped output stays in guide\; it also copies a fixed-name FOCUS_RR_Planner_CheatSheet.pdf to public\ (the page's Cheat Sheet button), which the build puts in docs\ - regenerate the cheat sheet BEFORE npm run build.
 - Quick Start window: GO / CHECK / NO from the rule checks; the 'trail' and 'cons' warnings are notes only and never block GO.
 - Storage keys: frr-plan-v1, frr-layout-v2 (v1 before Quick Start), frr-theme; pop-out channel frr-popout-<port>.
-- GitHub: own public repo jachbit/FOCUS-RR-PLANNER (nested .git in this folder, branch main); Pages = main /docs -> https://jachbit.github.io/FOCUS-RR-PLANNER/ . GoatCounter (jachbit-fftp) counts only on jachbit.github.io. Listed in FOCUS-Projects.
+- GitHub: own public repo jachbit/FOCUS-RR-PLANNER (nested .git in this folder, branch main); Pages = main /docs -> https://jachbit.github.io/FOCUS-RR-PLANNER/ . No visitor counter (user 2026-12-08: not for now). Listed in FOCUS-Projects.
