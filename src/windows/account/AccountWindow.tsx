@@ -1,13 +1,15 @@
 import { INSTRUMENTS, LEGACY_ACCOUNTS, instrumentOf, num, usd } from '../../lib/engine'
 import { usePlanResult } from '../../lib/usePlanResult'
 import { Check, NumField, Row, Sec, Seg } from '../../components/ui'
-import { presetById, presetsFor, usePresets } from '../../stores/presetStore'
+import { usePresets } from '../../stores/presetStore'
 
 const n0 = (v: number | null) => v ?? 0
 
 export function AccountWindow() {
   const { plan: p, set, a, s } = usePlanResult()
   const inst = instrumentOf(p.instrument)
+  const presets = usePresets()
+  const plist = presets.entriesFor(p.account)
   return (
     <div className="frr">
       <Sec>Account</Sec>
@@ -17,9 +19,10 @@ export function AccountWindow() {
         set({ account: k, start: ac.start, dd: ac.dd, maxMinis: ac.maxMinis, microsPerMini: 1, goal: ac.dd + 100,
               balance: ac.start, peak: ac.start, sodBalance: ac.start, fullUnlocked: false })
       }} options={[...LEGACY_ACCOUNTS.map(x => ({ key: x.key, label: x.key, title: `${x.label}: ${usd(x.dd)} trailing drawdown, ${x.maxMinis} contracts` })), { key: 'custom', label: 'Custom' }]} />
-      {presetsFor(p.account).length > 0 && <>
-        <Seg value={presetById(p.planPreset)?.account === p.account ? p.planPreset : 'custom'} onChange={k => { const pr = presetById(k); if (pr) usePresets.getState().use(pr) }}
-          options={[...presetsFor(p.account).map(x => ({ key: x.id, label: x.label.replace(`${x.account} `, ''), title: `${x.label}: ${x.note}. Tested: ${x.tested}` })), { key: 'custom', label: 'Own plan' }]} />
+      {plist.length > 0 && <>
+        <Seg value={plist.some(x => x.id === p.planPreset) ? p.planPreset : 'custom'} onChange={k => { if (k !== 'custom') presets.use(k) }}
+          options={[...plist.map(x => ({ key: x.id, label: x.builtin ? x.label.replace(`${x.account} `, '') : x.label,
+            title: `${x.label}: ${x.note}.${x.tested ? ` Tested: ${x.tested}` : ''}${x.savedNote ? ` Note: ${x.savedNote}` : ''}` })), { key: 'custom', label: 'Own plan' }]} />
         <div className="frr-note">Plan preset: loads risk, size, targets and odds (Plan Presets window to save your own version).</div>
       </>}
       <div className="frr-fields">

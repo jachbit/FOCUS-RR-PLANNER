@@ -6,7 +6,8 @@ import { applyPlugin, type CellInput, type RowInput, type UserOptions } from 'js
 
 // the package is UMD: its default export does not survive the bundler, so attach it to jsPDF instead
 applyPlugin(jsPDF)
-import { EXIT_PRESETS, evaluate, instrumentOf, num, pct, simulate, usd, usdS, withExits, type Plan, PLAN_PRESETS, oddsOf } from './engine'
+import { EXIT_PRESETS, evaluate, instrumentOf, num, pct, simulate, usd, usdS, withExits, type Plan, oddsOf } from './engine'
+import { usePresets } from '../stores/presetStore'
 import { APP_VERSION } from './version'
 
 const L1 = (s: string) => String(s).replace(/[→]/g, '->').replace(/[–—−]/g, '-').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[^\x00-\xff]/g, '')
@@ -26,8 +27,8 @@ export function makePlanPdf(p: Plan): void {
   const doc = new jsPDF({ unit: 'mm', format: 'letter' })
   const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight()
   const acct = p.account === 'custom' ? `Custom ${usd(p.start)} account` : `Apex Legacy ${p.account} PA`
-  const pre = PLAN_PRESETS.find(x => x.id === p.planPreset && x.account === p.account)
-  const exitName = pre ? `${pre.label} plan -` : EXIT_PRESETS.find(x => x.key === p.exitPreset)?.label ?? 'Custom'
+  const pre = usePresets.getState().entryById(p.planPreset)
+  const exitName = pre && pre.account === p.account ? `${pre.label} plan -` : EXIT_PRESETS.find(x => x.key === p.exitPreset)?.label ?? 'Custom'
   const od = oddsOf(p)
   const oddsTxt = `T1 ${num(od.pT1, 1)}%, then T2 ${num(od.pT2, 1)}%, then runner ${num(od.pT3, 1)}%` + (p.oddsMode === 'model' ? `, model from a ${num(p.edgeW)}% edge` : ', your own odds')
   const subtitle = `${acct} - ${s.contracts} ${inst.sym} - ${exitName} ${p.r.join(' / ')}R - risk ${p.riskMode === 'pct' ? `${num(p.riskPct)}% of buffer` : usd(p.riskFixed)}`

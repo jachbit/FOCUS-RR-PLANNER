@@ -60,7 +60,7 @@ export interface Plan {
   oddsMode: OddsMode
   edgeW: number                   // % chance price goes +1R before -1R (50 = no edge)
   pT1: number; pT2: number; pT3: number      // % chance to reach T1; T2 once T1 is hit; T3 once T2 is hit
-  planPreset: string              // PLAN_PRESETS id last used, or 'custom'
+  planPreset: string              // preset id last used (PLAN_PRESETS or one of yours, stores/presetStore.ts), or 'custom'
   // day rules
   maxTradesDay: number; maxLossesDay: number; dayProfitStop: number
   simRuns: number
@@ -431,7 +431,7 @@ export const PLAN_PRESETS: PlanPreset[] = [
   preset('300K', 'fast', 'NQ', 15, 2, [0.5, 2, 5], 'pass 75%, bust 25%, median 28 trades / 11 days', FAST + '. 2 NQ = T1 + runner'),
 ]
 /** A preset's fields plus the account it belongs to, starting fresh at the start balance. */
-export function applyPreset(pr: PlanPreset, fields: PresetFields = pr.fields): Partial<Plan> {
+export function applyPreset(pr: { id: string; account: string; fields: PresetFields }, fields: PresetFields = pr.fields): Partial<Plan> {
   const ac = LEGACY_ACCOUNTS.find(a => a.key === pr.account)!
   return {
     account: ac.key, start: ac.start, dd: ac.dd, maxMinis: ac.maxMinis, microsPerMini: 1, goal: ac.dd + 100,
