@@ -60,7 +60,7 @@ TD_R   = S("tr", fontName="Helvetica-Bold", fontSize=6.8, textColor=RED_DARK,   
 DATE_STR = datetime.now().strftime("%Y-%m-%d")
 NOW_STR  = datetime.now().strftime("%Y-%m-%d %H:%M")
 
-APP_VERSION = "1.1.2"   # keep in step with src/lib/version.ts
+APP_VERSION = "1.2.0"   # keep in step with src/lib/version.ts
 PROJECT_TITLE = f"F.O.C.U.S.© — RR Planner v{APP_VERSION}  ·  Cheat Sheet"
 
 # ── Page count verification — MUST print "Total pages: 1" after build() ───────────────
@@ -198,22 +198,23 @@ def build():
         ["3  Entry + side", "Type the entry price, click LONG or SHORT; pick Conservative / Balanced / Aggressive.", "Turns points into the stop and target prices to put in your NT8 bracket."],
         ["4  Read the card", "<b>GO</b> (green) = take it at this size. <b>CHECK</b> (amber) = read the warning. <b>NO</b> (red) = not at this size.", "Contracts, stop, T1 / T2 / runner in pts, price and $, with the math under each."],
     ], [0.13, 0.44, 0.43]))
-    st.append(sp(4))
+    st.append(sp(2))
 
     st.append(section_bar("THE WINDOWS  (+ Add Window brings back any you close; Reset layout puts them back)"))
     st.append(sp(3))
     st.append(table([
         ["Window", "Use it for", "When"],
         ["Quick Start", "Balance, entry, side, plan in; GO / CHECK / NO, contracts, stop and target prices out.", "Every trade"],
+        ["Plan Presets", "Safe / Standard / Fast per account: <b>USE</b> loads one, change it, <b>SAVE MY CHANGES</b> keeps your version, <b>RESTORE DEFAULT</b>.", "Pick a plan; after new stats"],
         ["Account and Risk", "Start-of-day balance, risk (% of buffer or fixed $), contracts or stop first, smallest stop, fees, day rules.", "Once a day"],
-        ["Exit Plan", "Targets in R (1R = stop distance), breakeven after T1, <b>your odds</b> of reaching each target.", "When you change the plan"],
+        ["Exit Plan", "Targets in R (1R = stop distance), breakeven after T1, odds: <b>from my edge</b> (model) or <b>my own odds</b>.", "When you change the plan"],
         ["Scale-Out Ladder", "Stop and each target in points, ticks, price and $.", "Every trade"],
         ["Outcomes", "Each way the trade ends: chance, P/L, buffer change; average per trade, T1 rate to break even.", "Testing a plan"],
         ["Plan Comparison", "Conservative vs Balanced vs Aggressive with the same account, risk and odds.", "Testing a plan"],
         ["Path to Goal", "5,000 simulated accounts: % reaching the goal, breaching, running out of room; trades and days.", "Testing a plan"],
         ["Apex Legacy Rule Check", "Contract limit, 30% open loss, 5:1, losses to breach, daily cutoff, 30% consistency. PDF Plan (top bar) prints it all.", "Every trade (via the card)"],
     ], [0.2, 0.6, 0.2]))
-    st.append(sp(4))
+    st.append(sp(2))
 
     st.append(section_bar("THE MATH - WORKED EXAMPLE (25K LEGACY, 2 MNQ, BALANCED 1.5 / 2.5 / 4R)"))
     st.append(sp(3))
@@ -222,16 +223,28 @@ def build():
         ["Threshold", "highest balance - drawdown (stops at start + $100)", "$25,000 - $1,500 = <b>$23,500</b>"],
         ["Buffer", "balance - threshold", "$25,000 - $23,500 = <b>$1,500</b>"],
         ["Risk", "risk % x buffer  (or your fixed $)", "10% x $1,500 = <b>$150</b>"],
-        ["Contract limit", "half the max minis until an EOD close above start + DD + $100; micros 1:1", "4 / 2 = <b>2 MNQ</b> until $26,600"],
         ["Stop (contracts first)", "risk / (contracts x $ per point), down to the tick", "$150 / (2 x $2) = <b>37.5 pts</b>"],
-        ["Contracts (stop first)", "risk / (stop x $ per point), whole contracts down", "$150 / (25 x $2) = <b>3 MNQ</b>"],
         ["Targets", "R x stop pts x $ per point x contracts at that target", "T1 1.5 x 37.5 = 56.25 pts = $112.50; Runner 4 x 37.5 = 150 pts = $300"],
         ["Loss if stopped", "contracts x stop x $/pt + fees", "2 x 37.5 x $2 + 2 x $1.30 = <b>$152.60</b>"],
         ["Full win", "all targets - fees", "$112.50 + $300 - $2.60 = <b>$409.90</b>  (1 : 2.69)"],
         ["Average per trade", "sum of (chance x P/L) over every way the trade ends", "50% x -$153 + 37% x $110 + 14% x $410 = <b>+$19</b>"],
-        ["T1 rate to break even", "risk / (risk + average result once T1 is hit)", "$152.60 / ($152.60 + $190.90) = <b>44%</b>"],
     ], [0.19, 0.43, 0.38]))
-    st.append(sp(4))
+    st.append(sp(2))
+
+    st.append(section_bar("PLAN PRESETS  (Monte Carlo, edge 55%, goal = drawdown + $100; risk / size / targets: reach goal %, median trades)"))
+    st.append(sp(3))
+    st.append(table([
+        ["Account", "Safe (5% of DD)", "Standard", "Fast (15% of DD)"],
+        ["25K", "$75, 2 MNQ, T1 2R + runner 6.5R: <b>96%</b>, 51", "$150, 2 MNQ, T1 1R + runner 5.5R: <b>81%</b>, 32", "none: no faster than Standard"],
+        ["50K", "$125, 2 MNQ, 2R + 6.5R: <b>96%</b>, 48", "$250, 3 MNQ, 1 / 1.5 / 4.5R: <b>79%</b>, 40", "$375, 4 MNQ, 1.5 / 3 / 6R: <b>70%</b>, 14"],
+        ["250K", "$325, 3 MNQ, 2 / 3.5 / 6.5R: <b>96%</b>, 49", "$488 (7.5%), 6 MNQ, 1 / 2.5 / 5.5R: <b>89%</b>, 50", "$975, 2 NQ, 0.5R + runner 5R: <b>75%</b>, 28"],
+        ["300K", "$375, 4 MNQ, 2 / 3.5 / 6.5R: <b>96%</b>, 55", "$563 (7.5%), 6 MNQ, 1 / 2.5 / 5.5R: <b>89%</b>, 50", "$1,125, 2 NQ, 0.5R + runner 5R: <b>75%</b>, 28"],
+    ], [0.1, 0.3, 0.32, 0.28]))
+    st.append(bullet("<b>Edge</b> = how often price reaches +1R before your 1R stop. The model gives each target its own odds: up a before down b = "
+                     "(e^kb - 1) / (e^kb - e^-ka). <b>At 50% no plan passes over ~40%</b>: targets cannot make an edge."))
+    st.append(bullet("<b>Update presets:</b> USE one, set the edge (or My own odds from the Trade Logger MFE), SAVE MY CHANGES with a note. "
+                     "<b>Bad stretch:</b> edge 50-52%. <b>Drawdown test:</b> balance $24,300 / highest $25,000 = $800 buffer: size shrinks with it."))
+    st.append(sp(2))
 
     st.append(section_bar("APEX LEGACY PA RULES IT CHECKS  (help center, checked 2026-11-28; micros 2026-12-07)"))
     st.append(sp(3))
@@ -240,17 +253,9 @@ def build():
         ["Half size until an EOD balance closes above the safety net; micros count 1:1", "2 NQ or 2 MNQ; 4 after $26,600", "NO if over"],
         ["Open loss max 30% of start-of-day profit (of the drawdown while profit is lower)", "30% x $1,500 = $450", "NO if stop $ is over"],
         ["Stop no more than 5x the first target", "37.5 / 56.25 = 0.67 : 1", "NO if over 5 : 1"],
-        ["Threshold trails the highest OPEN profit", "T1 then breakeven still costs buffer at your high", "CHECK"],
         ["30% consistency (payouts): no day over 30% of the profit since the last payout", "30% x $1,600 = $480 a day", "CHECK if your day can pass it"],
     ], [0.52, 0.3, 0.18]))
-    st.append(sp(4))
-
-    st.append(section_bar("STRESS-TEST TIPS"))
     st.append(sp(2))
-    st.append(bullet("<b>Odds drive the results</b> (Exit Plan: reach T1 %, then T2 %, then runner %): guesses until you log trades. Try 40 / 50 / 30 for a bad stretch. "
-                     "Same odds flatter Aggressive in Plan Comparison: farther targets are reached less often."))
-    st.append(bullet("<b>Drawdown test:</b> balance $24,300, highest $25,000 = $800 buffer: risk, contracts and stop shrink with it. "
-                     "<b>Out of room</b> = risk left is under 1 contract at your smallest stop. <b>Reset plan</b> restores the starting inputs (saved in this browser only)."))
 
     doc.build(st, onFirstPage=on_page, onLaterPages=on_page)
     print(f"PDF generated: {out}")

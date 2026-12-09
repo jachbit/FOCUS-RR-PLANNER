@@ -9,7 +9,7 @@ export interface GridItem {
   minRestore?: { w: number; h: number }
 }
 
-export type WindowType = 'quick' | 'account' | 'exits' | 'ladder' | 'outcomes' | 'compare' | 'sim' | 'rules'
+export type WindowType = 'quick' | 'account' | 'exits' | 'ladder' | 'outcomes' | 'compare' | 'sim' | 'rules' | 'presets'
 
 export interface WindowConfig {
   id: string

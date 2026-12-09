@@ -6,7 +6,7 @@ import { applyPlugin, type CellInput, type RowInput, type UserOptions } from 'js
 
 // the package is UMD: its default export does not survive the bundler, so attach it to jsPDF instead
 applyPlugin(jsPDF)
-import { EXIT_PRESETS, evaluate, instrumentOf, num, pct, simulate, usd, usdS, withExits, type Plan } from './engine'
+import { EXIT_PRESETS, evaluate, instrumentOf, num, pct, simulate, usd, usdS, withExits, type Plan, PLAN_PRESETS, oddsOf } from './engine'
 import { APP_VERSION } from './version'
 
 const L1 = (s: string) => String(s).replace(/[→]/g, '->').replace(/[–—−]/g, '-').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[^\x00-\xff]/g, '')
@@ -26,7 +26,10 @@ export function makePlanPdf(p: Plan): void {
   const doc = new jsPDF({ unit: 'mm', format: 'letter' })
   const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight()
   const acct = p.account === 'custom' ? `Custom ${usd(p.start)} account` : `Apex Legacy ${p.account} PA`
-  const exitName = EXIT_PRESETS.find(x => x.key === p.exitPreset)?.label ?? 'Custom'
+  const pre = PLAN_PRESETS.find(x => x.id === p.planPreset && x.account === p.account)
+  const exitName = pre ? `${pre.label} plan -` : EXIT_PRESETS.find(x => x.key === p.exitPreset)?.label ?? 'Custom'
+  const od = oddsOf(p)
+  const oddsTxt = `T1 ${num(od.pT1, 1)}%, then T2 ${num(od.pT2, 1)}%, then runner ${num(od.pT3, 1)}%` + (p.oddsMode === 'model' ? `, model from a ${num(p.edgeW)}% edge` : ', your own odds')
   const subtitle = `${acct} - ${s.contracts} ${inst.sym} - ${exitName} ${p.r.join(' / ')}R - risk ${p.riskMode === 'pct' ? `${num(p.riskPct)}% of buffer` : usd(p.riskFixed)}`
   const nowTxt = new Date().toLocaleString('en-US', { timeZone: 'America/New_York', month: 'numeric', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' ET'
   const pc = (x: number): [number, number, number] => (Math.abs(x) < 0.005 ? BLACK : x > 0 ? GREEN : RED)
@@ -76,7 +79,7 @@ export function makePlanPdf(p: Plan): void {
   s.legs.forEach(l => body.push(kv(`${l.label} (${l.qty} ct)`, `+${num(l.pts)} pts${l.price != null ? ` @ ${num(l.price)}` : ''}`, l.math, GREEN)))
   if (s.legs.length > 1) body.push(kv('After T1', p.beAfterT1 ? 'stop to breakeven' : 'stop unchanged', p.beAfterT1 ? 'the trade can no longer lose money' : ''))
 
-  pushSec('Outcomes (chance from your odds: ' + `T1 ${num(p.pT1)}%, then T2 ${num(p.pT2)}%, then runner ${num(p.pT3)}%)`)
+  pushSec(`Outcomes (chance: ${oddsTxt})`)
   o.forEach(x => body.push(kv(`${x.label} (${pct(x.prob)})`, usdS(x.pnl, true), `${x.math}; buffer change ${usdS(x.bufferChange, true)} (best open ${usdS(x.peakGain, true)})`, pc(x.pnl))))
   if (st) {
     body.push(kv('Average per trade', usdS(st.ev, true), st.evMath, pc(st.ev)))
@@ -86,7 +89,7 @@ export function makePlanPdf(p: Plan): void {
     body.push(kv('Full stops to breach', String(st.lossesToBust), st.bustMath))
   }
 
-  pushSec('Plan comparison (same account, risk, odds)')
+  pushSec(p.oddsMode === 'model' ? 'Plan comparison (same account and risk; odds from the edge for each row)' : 'Plan comparison (same account, risk, odds)')
   for (const x of EXIT_PRESETS) {
     const r = evaluate(withExits(p, x.r))
     const sm = simulate(withExits(p, x.r), 1500)

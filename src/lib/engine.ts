@@ -34,6 +34,7 @@ export const EXIT_PRESETS: ExitPreset[] = [
 
 export type RiskMode = 'pct' | 'fixed'
 export type SizeMode = 'contracts' | 'stop'
+export type OddsMode = 'model' | 'manual'
 
 export interface Plan {
   // account
@@ -55,8 +56,11 @@ export interface Plan {
   r: number[]                     // target R multiples, the last one is the runner
   qtyAuto: boolean; qty: number[]
   beAfterT1: boolean
-  // odds (your own estimates)
+  // odds: 'manual' = your own estimates below; 'model' = worked out per target from your edge (modelOdds)
+  oddsMode: OddsMode
+  edgeW: number                   // % chance price goes +1R before -1R (50 = no edge)
   pT1: number; pT2: number; pT3: number      // % chance to reach T1; T2 once T1 is hit; T3 once T2 is hit
+  planPreset: string              // PLAN_PRESETS id last used, or 'custom'
   // day rules
   maxTradesDay: number; maxLossesDay: number; dayProfitStop: number
   simRuns: number
@@ -70,7 +74,9 @@ export const DEFAULT_PLAN: Plan = {
   sizeMode: 'contracts', contracts: 2, stopPts: 25, minStopPts: 10,
   fees: { MNQ: 1.3, MES: 1.3, NQ: 4, ES: 4 },
   exitPreset: 'balanced', r: [1.5, 2.5, 4], qtyAuto: true, qty: [1, 1, 1], beAfterT1: true,
+  oddsMode: 'manual', edgeW: 55,
   pT1: 50, pT2: 60, pT3: 45,
+  planPreset: 'custom',
   maxTradesDay: 3, maxLossesDay: 2, dayProfitStop: 0,
   simRuns: 5000,
 }
@@ -204,14 +210,48 @@ export function size(p: Plan, buffer: number): Sizing {
   return { riskBudget, riskMath, contracts, contractsMath, stopPts, stopMath, stopTicks: Math.round(stopPts / inst.tick), stopUsd, feesUsd, lossUsd, lossMath, stopPrice, legs, ok, reason }
 }
 
+// ── model odds: price as a random walk with a drift set by your edge ──────────
+// Chance to go up a before down b (in R):  (e^(k b) - 1) / (e^(k b) - e^(-k a)); no edge (k = 0): b / (a + b).
+// k comes from the edge W = chance of +1R before -1R. Breakeven after T1 means the stop sits at the entry:
+//   T1: up r1 before down 1R;  T2 once T1: up r2-r1 before down r1;  runner once T2: up r3-r2 before down r2.
+// The same edge gives a far target LOWER odds than a near one, which typed odds do not do on their own.
+const hitUp = (k: number, a: number, b: number) =>
+  a <= 0 ? 1 : Math.abs(k) < 1e-9 ? b / (a + b) : (Math.exp(k * b) - 1) / (Math.exp(k * b) - Math.exp(-k * a))
+export function kappaFor(edgeW: number): number {
+  const w = Math.min(99, Math.max(1, edgeW)) / 100
+  if (Math.abs(w - 0.5) < 1e-12) return 0
+  let lo = -10, hi = 10
+  for (let i = 0; i < 100; i++) { const m = (lo + hi) / 2; if (hitUp(m, 1, 1) < w) lo = m; else hi = m }
+  return (lo + hi) / 2
+}
+export interface ModelOdds { pT1: number; pT2: number; pT3: number; math: string[] }
+export function modelOdds(edgeW: number, r: number[]): ModelOdds {
+  const k = kappaFor(edgeW)
+  const [r1 = 1, r2 = r1, r3 = r2] = r
+  const pT1 = 100 * hitUp(k, r1, 1), pT2 = 100 * hitUp(k, r2 - r1, r1), pT3 = 100 * hitUp(k, r3 - r2, r2)
+  return {
+    pT1, pT2, pT3,
+    math: [
+      `edge ${num(edgeW)}%: up ${num(r1)}R before the 1R stop = ${num(pT1, 1)}%`,
+      `from T1, stop at breakeven: up ${num(r2 - r1)}R more before ${num(r1)}R back = ${num(pT2, 1)}%`,
+      `from T2, stop at breakeven: up ${num(r3 - r2)}R more before ${num(r2)}R back = ${num(pT3, 1)}%`,
+    ],
+  }
+}
+/** The odds the plan uses: your own, or the model's for these targets. */
+export function oddsOf(p: Plan): { pT1: number; pT2: number; pT3: number } {
+  return p.oddsMode === 'model' ? modelOdds(p.edgeW, p.r) : { pT1: p.pT1, pT2: p.pT2, pT3: p.pT3 }
+}
+
 /** Chance to reach each target: T1 = pT1, T2 = pT1 x pT2, T3 = pT1 x pT2 x pT3 (pT2, pT3 are 'once the one before is hit'). */
 export function reachChain(p: Plan): { p: number; math: string }[] {
-  const c = [p.pT1, p.pT2, p.pT3].map(x => Math.min(100, Math.max(0, x)))
+  const od = oddsOf(p)
+  const c = [od.pT1, od.pT2, od.pT3].map(x => Math.min(100, Math.max(0, x)))
   const out: { p: number; math: string }[] = []
   let prob = 1, parts: string[] = []
   for (let i = 0; i < p.r.length; i++) {
     const ci = c[Math.min(i, 2)]
-    prob *= ci / 100; parts = [...parts, `${num(ci)}%`]
+    prob *= ci / 100; parts = [...parts, `${num(ci, 1)}%`]
     out.push({ p: prob, math: parts.length > 1 ? `${parts.join(' x ')} = ${pct(prob)}` : `${parts[0]}` })
   }
   return out
@@ -347,6 +387,61 @@ export function evaluate(p: Plan): Result {
   const o = outcomes(p, s)
   const st = stats(s, o, a)
   return { a, s, o, st, c: checks(p, s, a, st, o) }
+}
+
+// ── plan presets: Safe / Standard / Fast per Apex Legacy account ─────────────
+// Picked 2026-12-08 from a Monte Carlo sweep (17,568 plans x 1,000 runs: MNQ / NQ, every contract count up to
+// half size, risk 5-20% of the drawdown, 48 ladders, stop 15-60 pts, model odds at edge 50 / 55 / 60%).
+// Goal = drawdown + $100 (the safety net that unlocks full size). 'tested' = this engine's simulate(), 5,000 runs, edge 55%. They are starting points: change them and
+// SAVE in the Plan Presets window as your trade stats come in (stores/presetStore.ts keeps your version).
+export type PresetTier = 'safe' | 'standard' | 'fast'
+export const PRESET_FIELDS = ['instrument', 'riskMode', 'riskPct', 'riskFixed', 'sizeMode', 'contracts', 'stopPts', 'minStopPts',
+  'r', 'qtyAuto', 'qty', 'beAfterT1', 'oddsMode', 'edgeW', 'pT1', 'pT2', 'pT3', 'maxTradesDay', 'maxLossesDay', 'dayProfitStop'] as const
+export type PresetFields = Pick<Plan, typeof PRESET_FIELDS[number]>
+export interface PlanPreset { id: string; account: string; tier: PresetTier; label: string; note: string; tested: string; fields: PresetFields }
+
+const TIER_LABEL: Record<PresetTier, string> = { safe: 'Safe', standard: 'Standard', fast: 'Fast' }
+function preset(account: string, tier: PresetTier, instrument: string, riskPctDD: number, contracts: number, r: number[], tested: string, note: string): PlanPreset {
+  const ac = LEGACY_ACCOUNTS.find(a => a.key === account)!
+  const od = modelOdds(55, r)
+  return {
+    id: `${account}-${tier}`, account, tier, label: `${account} ${TIER_LABEL[tier]}`, note, tested,
+    fields: {
+      instrument, riskMode: 'fixed', riskPct: 10, riskFixed: Math.round((riskPctDD / 100) * ac.dd), sizeMode: 'contracts', contracts,
+      stopPts: 25, minStopPts: 15, r, qtyAuto: true, qty: [1, 1, 1], beAfterT1: true,
+      oddsMode: 'model', edgeW: 55, pT1: Math.round(od.pT1), pT2: Math.round(od.pT2), pT3: Math.round(od.pT3),
+      maxTradesDay: 3, maxLossesDay: 2, dayProfitStop: Math.round(0.3 * (ac.dd + 100)),
+    },
+  }
+}
+const SAFE = 'Smallest risk: highest pass rate, takes the most trades'
+const STD = 'Middle risk: fewer trades, still a high pass rate'
+const FAST = 'Bigger risk: the fewest trades, but about 1 in 4 accounts breach'
+export const PLAN_PRESETS: PlanPreset[] = [
+  preset('25K', 'safe', 'MNQ', 5, 2, [2, 3.5, 6.5], 'pass 96%, bust 4%, median 51 trades / 20 days', SAFE + '. 2 contracts (half size) = T1 + runner'),
+  preset('25K', 'standard', 'MNQ', 10, 2, [1, 2.5, 5.5], 'pass 81%, bust 19%, median 32 trades / 13 days', STD + '. The white paper $150 risk on 2 MNQ'),
+  preset('50K', 'safe', 'MNQ', 5, 2, [2, 3.5, 6.5], 'pass 96%, bust 4%, median 48 trades / 19 days', SAFE),
+  preset('50K', 'standard', 'MNQ', 10, 3, [1, 1.5, 4.5], 'pass 79%, bust 21%, median 40 trades / 15 days', STD),
+  preset('50K', 'fast', 'MNQ', 15, 4, [1.5, 3, 6], 'pass 70%, bust 30%, median 14 trades / 7 days', FAST),
+  preset('250K', 'safe', 'MNQ', 5, 3, [2, 3.5, 6.5], 'pass 96%, bust 4%, median 49 trades / 19 days', SAFE),
+  preset('250K', 'standard', 'MNQ', 7.5, 6, [1, 2.5, 5.5], 'pass 89%, bust 11%, median 50 trades / 18 days', STD + ' (7.5% beat 10% here)'),
+  preset('250K', 'fast', 'NQ', 15, 2, [0.5, 2, 5], 'pass 75%, bust 25%, median 28 trades / 11 days', FAST + '. 2 NQ = T1 + runner'),
+  preset('300K', 'safe', 'MNQ', 5, 4, [2, 3.5, 6.5], 'pass 96%, bust 4%, median 55 trades / 21 days', SAFE),
+  preset('300K', 'standard', 'MNQ', 7.5, 6, [1, 2.5, 5.5], 'pass 89%, bust 11%, median 50 trades / 18 days', STD + ' (7.5% beat 10% here)'),
+  preset('300K', 'fast', 'NQ', 15, 2, [0.5, 2, 5], 'pass 75%, bust 25%, median 28 trades / 11 days', FAST + '. 2 NQ = T1 + runner'),
+]
+/** A preset's fields plus the account it belongs to, starting fresh at the start balance. */
+export function applyPreset(pr: PlanPreset, fields: PresetFields = pr.fields): Partial<Plan> {
+  const ac = LEGACY_ACCOUNTS.find(a => a.key === pr.account)!
+  return {
+    account: ac.key, start: ac.start, dd: ac.dd, maxMinis: ac.maxMinis, microsPerMini: 1, goal: ac.dd + 100,
+    balance: ac.start, peak: ac.start, sodBalance: ac.start, fullUnlocked: false,
+    ...structuredClone(fields), exitPreset: 'custom', planPreset: pr.id,
+  }
+}
+/** The plan's current values for the preset fields (what SAVE stores). */
+export function presetFieldsOf(p: Plan): PresetFields {
+  return Object.fromEntries(PRESET_FIELDS.map(k => [k, structuredClone(p[k])])) as unknown as PresetFields
 }
 
 /** The same account and sizing with another exit preset (for the comparison window). */

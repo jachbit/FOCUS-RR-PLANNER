@@ -1,6 +1,6 @@
 // Checks the engine against the white paper ("3 MNQ", $150 risk) and the Apex Legacy rules.
 // Run: npm test   (node --experimental-strip-types scripts/verify_engine.ts)
-import { DEFAULT_PLAN, evaluate, simulate, withExits, type Plan } from '../src/lib/engine.ts'
+import { DEFAULT_PLAN, PLAN_PRESETS, applyPreset, evaluate, modelOdds, presetFieldsOf, reachChain, simulate, withExits, type Plan } from '../src/lib/engine.ts'
 
 let fails = 0
 const eq = (name: string, got: number, want: number, tol = 1e-6) => {
@@ -70,6 +70,26 @@ eq('never-win sim: bust rate', never.pBust, 1)
 const real = simulate(DEFAULT_PLAN, 3000)
 is(`default sim adds up (goal ${real.goal} + bust ${real.bust} + stall ${real.stall} = ${real.runs})`, real.goal + real.bust + real.stall === real.runs)
 console.log(`default sim: P(goal) ${(real.pGoal * 100).toFixed(1)}%  P(bust) ${(real.pBust * 100).toFixed(1)}%  median trades ${real.tradesMed}  median days ${real.daysMed}`)
+
+// model odds: no edge = b / (a + b) (gambler's ruin); the same edge gives a far target lower odds
+const m50 = modelOdds(50, [1, 2, 3])
+eq('model 50%: T1 1R before 1R stop', m50.pT1, 50, 1e-6)
+eq('model 50%: T2 once T1 (1R up / 1R back)', m50.pT2, 50, 1e-6)
+eq('model 50%: runner once T2 (1R up / 2R back)', m50.pT3, 200 / 3, 1e-6)
+eq('model 55%: +1R before -1R is the edge', modelOdds(55, [1, 2, 3]).pT1, 55, 1e-6)
+is('model 55%: T1 at 2R is reached less often than at 1R', modelOdds(55, [2, 3, 4]).pT1 < modelOdds(55, [1, 2, 3]).pT1)
+is('manual odds still used when oddsMode = manual', reachChain({ ...DEFAULT_PLAN, pT1: 70 })[0].p === 0.7)
+
+// plan presets: every one is inside the Apex rules and its simulation matches the tested numbers (+- 4 points)
+for (const pr of PLAN_PRESETS) {
+  const pp: Plan = { ...DEFAULT_PLAN, ...applyPreset(pr) }
+  const res = evaluate(pp)
+  const bad = res.c.filter(c => c.status === 'bad').map(c => c.key)
+  is(`${pr.id}: no rule broken [${bad}]`, bad.length === 0 && res.s.ok)
+  const want = Number(/pass (\d+)%/.exec(pr.tested)![1]) / 100
+  eq(`${pr.id}: pass rate vs tested ${pr.tested.split(',')[0]}`, +simulate(pp, 3000).pGoal.toFixed(3), want, 0.04)
+  is(`${pr.id}: SAVE round trip keeps every field`, JSON.stringify(presetFieldsOf({ ...pp })) === JSON.stringify(pr.fields))
+}
 
 console.log(fails ? `\n${fails} FAILED` : '\nALL PASS')
 process.exit(fails ? 1 : 0)

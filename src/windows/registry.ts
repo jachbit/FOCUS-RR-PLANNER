@@ -8,6 +8,7 @@ import { OutcomesWindow } from './outcomes/OutcomesWindow'
 import { CompareWindow } from './compare/CompareWindow'
 import { SimWindow } from './sim/SimWindow'
 import { RulesWindow } from './rules/RulesWindow'
+import { PresetsWindow } from './presets/PresetsWindow'
 
 export interface WindowDef {
   title: string
@@ -33,6 +34,8 @@ export const WINDOW_REGISTRY: Record<WindowType, WindowDef> = {
     help: 'Conservative, Balanced and Aggressive targets (and yours) side by side with the same account, risk and odds.' },
   sim: { title: 'Path to Goal (Simulation)', icon: '⇗', component: SimWindow,
     help: 'Thousands of simulated accounts trade this plan until they reach the goal, breach the trailing threshold, or run out of room. Shows the chance of each and how many trades and days it takes.' },
+  presets: { title: 'Plan Presets', icon: '\u2605', component: PresetsWindow,
+    help: 'Safe / Standard / Fast plans for the 25K, 50K, 250K and 300K Legacy PAs, picked by Monte Carlo. USE loads one, change it in the other windows, SAVE MY CHANGES keeps your version (this browser), RESTORE DEFAULT goes back to the tested plan. Update them as your trade stats come in.' },
   rules: { title: 'Apex Legacy Rule Check', icon: '✓', component: RulesWindow,
     help: 'Checks the plan against the Apex Legacy PA rules: half / full contract limit (micros 1:1), 30% open-loss rule, 5:1 stop-to-target cap, losses before breach, daily loss and the 30% consistency rule for payouts.' },
 }
@@ -46,6 +49,7 @@ export const WINDOW_SIZES: Record<WindowType, { minW?: number; minH?: number; ma
   compare: { minW: 460, minH: 140 },
   sim: { minW: 420, minH: 260 },
   rules: { minW: 280, minH: 140 },
+  presets: { minW: 340, minH: 200 },
 }
 
-export const WINDOW_ORDER: WindowType[] = ['quick', 'account', 'exits', 'ladder', 'outcomes', 'compare', 'sim', 'rules']
+export const WINDOW_ORDER: WindowType[] = ['quick', 'presets', 'account', 'exits', 'ladder', 'outcomes', 'compare', 'sim', 'rules']

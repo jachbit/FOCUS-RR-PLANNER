@@ -19,6 +19,7 @@ export const DEFAULT_SIZES: Record<WindowType, { w: number; h: number }> = {
   compare: { w: 0.48, h: 0.4 },
   sim: { w: 0.48, h: 0.5 },
   rules: { w: 0.3, h: 0.5 },
+  presets: { w: 0.34, h: 0.8 },
 }
 
 /** Three columns: Quick Start + account | exits + rule check | ladder, outcomes, simulation (comparison: + Add Window). */

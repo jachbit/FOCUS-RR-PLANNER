@@ -1,4 +1,4 @@
-import { EXIT_PRESETS, num, pct, reachChain } from '../../lib/engine'
+import { EXIT_PRESETS, modelOdds, num, pct, reachChain } from '../../lib/engine'
 import { usePlanResult } from '../../lib/usePlanResult'
 import { Check, NumField, Row, Sec, Seg } from '../../components/ui'
 
@@ -8,6 +8,7 @@ const NAMES = ['T1', 'T2', 'Runner']
 export function ExitsWindow() {
   const { plan: p, set, s } = usePlanResult()
   const reach = reachChain(p)
+  const model = modelOdds(p.edgeW, p.r)
   const preset = EXIT_PRESETS.find(x => x.key === p.exitPreset)
   const setR = (i: number, v: number) => { const r = [...p.r]; r[i] = v; set({ r, exitPreset: 'custom' }) }
   const setQ = (i: number, v: number) => { const q = [...p.qty]; q[i] = Math.max(1, v); set({ qty: q }) }
@@ -36,16 +37,33 @@ export function ExitsWindow() {
       {!p.qtyAuto && p.qty.slice(0, s.legs.length).reduce((a, b) => a + b, 0) !== s.contracts &&
         <div className="frr-warnbox">The target contracts must add up to {s.contracts}; using the automatic split until they do.</div>}
 
-      <Sec>Your odds (your own estimate)</Sec>
-      <div className="frr-fields">
-        <NumField label="Reach T1 %" value={p.pT1} onChange={v => set({ pT1: n0(v) })} step={5} />
-        <NumField label="Then reach T2 %" value={p.pT2} onChange={v => set({ pT2: n0(v) })} step={5} hint="once T1 is hit" />
-        <NumField label="Then reach runner %" value={p.pT3} onChange={v => set({ pT3: n0(v) })} step={5} hint="once T2 is hit" />
-      </div>
+      <Sec>Odds</Sec>
+      <Seg value={p.oddsMode} onChange={v => set({ oddsMode: v })} options={[
+        { key: 'model', label: 'From my edge (model)', title: 'One number, your edge; each target gets its own odds (a farther target is reached less often)' },
+        { key: 'manual', label: 'My own odds', title: 'Type the hit rates from your trade log' }]} />
+      {p.oddsMode === 'model' ? <>
+        <div className="frr-fields">
+          <NumField label="Edge: +1R before -1R %" value={p.edgeW} step={1} onChange={v => set({ edgeW: Math.min(95, Math.max(5, n0(v))) })}
+            hint="50 = no edge" />
+        </div>
+        <div className="frr-rows">
+          {model.math.map((m, i) => <Row key={i} k={i === 0 ? `${NAMES[0]} (from entry)` : `${NAMES[i]} once the one before is hit`} v={pct([model.pT1, model.pT2, model.pT3][i] / 100)} m={m} />)}
+        </div>
+        <button className="btn sm" title="Copy these odds into My own odds, to edit them from your trade log"
+          onClick={() => set({ oddsMode: 'manual', pT1: Math.round(model.pT1), pT2: Math.round(model.pT2), pT3: Math.round(model.pT3) })}>Copy to my own odds</button>
+      </> : (
+        <div className="frr-fields">
+          <NumField label="Reach T1 %" value={p.pT1} onChange={v => set({ pT1: n0(v) })} step={5} />
+          <NumField label="Then reach T2 %" value={p.pT2} onChange={v => set({ pT2: n0(v) })} step={5} hint="once T1 is hit" />
+          <NumField label="Then reach runner %" value={p.pT3} onChange={v => set({ pT3: n0(v) })} step={5} hint="once T2 is hit" />
+        </div>
+      )}
       <div className="frr-rows">
         {reach.map((x, i) => <Row key={i} k={`Chance to reach ${NAMES[i]}`} v={pct(x.p)} m={x.math} />)}
       </div>
-      <div className="frr-note">These are guesses until you have a trade log: count how often your setups reach each target and put the real numbers here.</div>
+      <div className="frr-note">{p.oddsMode === 'model'
+        ? 'Edge = how often price reaches +1R before your 1R stop on your setups. Start at 55% and change it as your trade log grows (Trade Logger MFE / Pivot Stats).'
+        : 'Use your trade log: T1 % = trades whose best price (MFE) reached T1, and so on. Keep each number "once the one before is hit".'}</div>
 
       <Sec>Entry (optional, for prices)</Sec>
       <Seg value={p.direction} onChange={v => set({ direction: v })} options={[{ key: 'long', label: 'Long' }, { key: 'short', label: 'Short' }]} />

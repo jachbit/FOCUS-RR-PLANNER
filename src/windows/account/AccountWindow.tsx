@@ -1,6 +1,7 @@
 import { INSTRUMENTS, LEGACY_ACCOUNTS, instrumentOf, num, usd } from '../../lib/engine'
 import { usePlanResult } from '../../lib/usePlanResult'
 import { Check, NumField, Row, Sec, Seg } from '../../components/ui'
+import { presetById, presetsFor, usePresets } from '../../stores/presetStore'
 
 const n0 = (v: number | null) => v ?? 0
 
@@ -16,6 +17,11 @@ export function AccountWindow() {
         set({ account: k, start: ac.start, dd: ac.dd, maxMinis: ac.maxMinis, microsPerMini: 1, goal: ac.dd + 100,
               balance: ac.start, peak: ac.start, sodBalance: ac.start, fullUnlocked: false })
       }} options={[...LEGACY_ACCOUNTS.map(x => ({ key: x.key, label: x.key, title: `${x.label}: ${usd(x.dd)} trailing drawdown, ${x.maxMinis} contracts` })), { key: 'custom', label: 'Custom' }]} />
+      {presetsFor(p.account).length > 0 && <>
+        <Seg value={presetById(p.planPreset)?.account === p.account ? p.planPreset : 'custom'} onChange={k => { const pr = presetById(k); if (pr) usePresets.getState().use(pr) }}
+          options={[...presetsFor(p.account).map(x => ({ key: x.id, label: x.label.replace(`${x.account} `, ''), title: `${x.label}: ${x.note}. Tested: ${x.tested}` })), { key: 'custom', label: 'Own plan' }]} />
+        <div className="frr-note">Plan preset: loads risk, size, targets and odds (Plan Presets window to save your own version).</div>
+      </>}
       <div className="frr-fields">
         <NumField label="Start balance $" value={p.start} onChange={v => set({ start: n0(v), account: 'custom' })} step={1000} />
         <NumField label="Trailing drawdown $" value={p.dd} onChange={v => set({ dd: n0(v), account: 'custom' })} step={100} />

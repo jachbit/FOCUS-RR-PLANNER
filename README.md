@@ -7,9 +7,12 @@ Futures risk-to-reward trade planner for **Apex Legacy PA** accounts. Jachbit 20
 Pick the account, the risk per trade (% of the trailing-drawdown buffer or a fixed $), the contracts or the stop,
 and a scale-out plan (T1 / T2 / runner in R). The page shows every number with its math:
 
+- **Plan Presets** (v1.2.0): Safe / Standard / Fast plans for the 25K, 50K, 250K and 300K Legacy PAs, picked by a Monte Carlo sweep
+  (17,568 plans x 1,000 runs, edge 50 / 55 / 60%). **USE** loads one, change it in the other windows, **SAVE MY CHANGES** keeps your
+  version in this browser (with a note), **RESTORE DEFAULT** brings back the tested plan. Also a Safe / Standard / Fast picker in Account and Risk.
 - **Quick Start** (the everyday screen): account, balance now, highest balance, entry, LONG / SHORT, plan -> a GO / CHECK / NO card with contracts, stop and target prices.
 - **Account and Risk**: safety net, trailing threshold, buffer, goal left, half / full contract limit (micros 1:1).
-- **Exit Plan**: Conservative 1/2/3R, Balanced 1.5/2.5/4R, Aggressive 2/3/5R or your own; breakeven after T1; your odds of reaching each target.
+- **Exit Plan**: Conservative 1/2/3R, Balanced 1.5/2.5/4R, Aggressive 2/3/5R or your own; breakeven after T1; odds **from my edge** (model: each target gets its own odds from one number, the chance of +1R before -1R) or **my own odds** from a trade log.
 - **Scale-Out Ladder**: stop and targets in points, ticks, price and $.
 - **Outcomes and Expectancy**: every way the trade ends, its chance, P/L and what it does to the trailing buffer; average per trade; T1 hit rate to break even; trades to goal.
 - **Plan Comparison**: the three presets side by side.

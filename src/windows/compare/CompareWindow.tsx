@@ -36,8 +36,10 @@ export function CompareWindow() {
           })}
         </tbody>
       </table>
-      <div className="frr-warnbox">Every row uses the same odds (Exit Plan window). In a real market a farther target is reached less often,
-        so the aggressive plan looks better here than it trades. Lower the odds and watch which plan still holds up.</div>
+      {plan.oddsMode === 'model'
+        ? <div className="frr-note">Odds come from your {num(plan.edgeW)}% edge, worked out for each row's own targets: a farther target is reached less often.</div>
+        : <div className="frr-warnbox">Every row uses the same odds (Exit Plan window). In a real market a farther target is reached less often,
+          so the aggressive plan looks better here than it trades. Switch Exit Plan to "From my edge" to give each row its own odds.</div>}
       <div className="frr-note">Same account, risk, contracts and stop for every row; only the targets change. <b>Reach goal</b> = share of {RUNS.toLocaleString()} simulated
         accounts that hit the {usd(plan.goal)} goal (Simulation window for details).</div>
     </div>
