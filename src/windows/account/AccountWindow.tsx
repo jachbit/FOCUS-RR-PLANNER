@@ -1,7 +1,8 @@
+import { useState } from 'react'
 import { INSTRUMENTS, LEGACY_ACCOUNTS, instrumentOf, num, usd } from '../../lib/engine'
 import { usePlanResult } from '../../lib/usePlanResult'
 import { Check, NumField, Row, Sec, Seg } from '../../components/ui'
-import { usePresets } from '../../stores/presetStore'
+import { promptSaveAsNew, usePresets } from '../../stores/presetStore'
 
 const n0 = (v: number | null) => v ?? 0
 
@@ -10,6 +11,7 @@ export function AccountWindow() {
   const inst = instrumentOf(p.instrument)
   const presets = usePresets()
   const plist = presets.entriesFor(p.account)
+  const [savedMsg, setSavedMsg] = useState('')
   return (
     <div className="frr">
       <Sec>Account</Sec>
@@ -23,7 +25,13 @@ export function AccountWindow() {
         <Seg value={plist.some(x => x.id === p.planPreset) ? p.planPreset : 'custom'} onChange={k => { if (k !== 'custom') presets.use(k) }}
           options={[...plist.map(x => ({ key: x.id, label: x.builtin ? x.label.replace(`${x.account} `, '') : x.label,
             title: `${x.label}: ${x.note}.${x.tested ? ` Tested: ${x.tested}` : ''}${x.savedNote ? ` Note: ${x.savedNote}` : ''}` })), { key: 'custom', label: 'Own plan' }]} />
-        <div className="frr-note">Plan preset: loads risk, size, targets and odds (Plan Presets window to save your own version).</div>
+        <div className="frr-seg">
+          <button className="btn sm" title="Save the plan as it is now as a new preset with your own name (the preset you started from stays as it is)"
+            onClick={() => { const m = promptSaveAsNew(); if (m) setSavedMsg(m) }}>SAVE AS NEW</button>
+        </div>
+        {savedMsg && <div className="frr-note"><b>{savedMsg}</b></div>}
+        <div className="frr-note">Plan preset: loads risk, size, targets and odds. SAVE AS NEW keeps your changes under your own name.
+          Duplicate, rename, delete, export and import: + Add Window, then Plan Presets.</div>
       </>}
       <div className="frr-fields">
         <NumField label="Start balance $" value={p.start} onChange={v => set({ start: n0(v), account: 'custom' })} step={1000} />

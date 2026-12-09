@@ -166,3 +166,32 @@ export function presetsFileName(d = new Date()) {
   const z = (n: number) => String(n).padStart(2, '0')
   return `FOCUS_RR_Planner_Presets_${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.json`
 }
+
+/** Ask for a name until it is fine (or cancelled). */
+export function askName(question: string, suggestion: string, problem: (n: string) => string | null): string | null {
+  let n: string | null = suggestion
+  for (;;) {
+    n = prompt(question, n ?? '')
+    if (n === null) return null
+    const why = problem(n)
+    if (!why) return n.trim()
+    alert(why)
+  }
+}
+
+/** SAVE AS NEW (Plan Presets window and the Account and Risk picker): asks for a name and a note,
+ *  saves the plan as it is now as one of your presets. Returns a message, or null if cancelled. */
+export function promptSaveAsNew(): string | null {
+  const plan = usePlan.getState().plan
+  const st = usePresets.getState()
+  if (!st.entriesFor(plan.account).length) { alert('Pick the 25K, 50K, 250K or 300K account first.'); return null }
+  const inUse = st.entryById(plan.planPreset)
+  const from = inUse?.label ?? 'your own plan'
+  const name = askName(`Save the plan as it is now as a NEW ${plan.account} preset.
+Name it (e.g. "${plan.account} Standard - edge 58"):`,
+    `${inUse?.label ?? plan.account} - copy`, n => st.nameProblem(plan.account, n))
+  if (name === null) return null
+  const note = prompt('What changed or why (optional):', '')
+  st.saveAsNew(name, (note ?? '').trim(), from)
+  return `Saved "${name}".${inUse ? ` ${inUse.label} is unchanged.` : ''}`
+}

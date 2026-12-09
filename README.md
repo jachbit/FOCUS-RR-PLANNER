@@ -11,7 +11,7 @@ and a scale-out plan (T1 / T2 / runner in R). The page shows every number with i
   (17,568 plans x 1,000 runs, edge 50 / 55 / 60%). **USE** loads one, change it in the other windows, **SAVE MY CHANGES** keeps your
   version in this browser (with a note), **RESTORE DEFAULT** brings back the tested plan. Also a Safe / Standard / Fast picker in Account and Risk.
   v1.3.0: **DUPLICATE** a preset or **SAVE AS NEW** to keep the original and save your version under your own name (RENAME, DELETE);
-  your presets also show in the Account and Risk picker. **EXPORT** saves every preset to `FOCUS_RR_Planner_Presets_YYYYMMDD_HHMMSS.json`
+  your presets also show in the Account and Risk picker, which has its own **SAVE AS NEW** button (v1.3.1). **EXPORT** saves every preset to `FOCUS_RR_Planner_Presets_YYYYMMDD_HHMMSS.json`
   and **IMPORT** loads one back (same name = replaced): a backup, or a way to move presets to another browser or a trading partner.
 - **Quick Start** (the everyday screen): account, balance now, highest balance, entry, LONG / SHORT, plan -> a GO / CHECK / NO card with contracts, stop and target prices.
 - **Account and Risk**: safety net, trailing threshold, buffer, goal left, half / full contract limit (micros 1:1).

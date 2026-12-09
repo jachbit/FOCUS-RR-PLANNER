@@ -60,7 +60,7 @@ TD_R   = S("tr", fontName="Helvetica-Bold", fontSize=6.8, textColor=RED_DARK,   
 DATE_STR = datetime.now().strftime("%Y-%m-%d")
 NOW_STR  = datetime.now().strftime("%Y-%m-%d %H:%M")
 
-APP_VERSION = "1.3.0"   # keep in step with src/lib/version.ts
+APP_VERSION = "1.3.1"   # keep in step with src/lib/version.ts
 PROJECT_TITLE = f"F.O.C.U.S.© — RR Planner v{APP_VERSION}  ·  Cheat Sheet"
 
 # ── Page count verification — MUST print "Total pages: 1" after build() ───────────────
@@ -205,7 +205,7 @@ def build():
     st.append(table([
         ["Window", "Use it for", "When"],
         ["Quick Start", "Balance, entry, side, plan in; GO / CHECK / NO, contracts, stop and target prices out.", "Every trade"],
-        ["Plan Presets", "Safe / Standard / Fast per account: <b>USE</b>, change, <b>SAVE MY CHANGES</b> or <b>SAVE AS NEW</b> (own name, original kept); <b>DUPLICATE</b>, <b>RENAME</b>, <b>DELETE</b>; <b>EXPORT</b> / <b>IMPORT</b> .json.", "Pick a plan; after new stats"],
+        ["Plan Presets", "Safe / Standard / Fast per account: <b>USE</b>, change, <b>SAVE MY CHANGES</b> or <b>SAVE AS NEW</b> (own name; also in Account); <b>DUPLICATE</b>, <b>RENAME</b>, <b>DELETE</b>; <b>EXPORT</b> / <b>IMPORT</b> .json.", "Pick a plan; after new stats"],
         ["Account and Risk", "Start-of-day balance, risk (% of buffer or fixed $), contracts or stop first, smallest stop, fees, day rules.", "Once a day"],
         ["Exit Plan", "Targets in R (1R = stop distance), breakeven after T1, odds: <b>from my edge</b> (model) or <b>my own odds</b>.", "When you change the plan"],
         ["Scale-Out Ladder", "Stop and each target in points, ticks, price and $.", "Every trade"],

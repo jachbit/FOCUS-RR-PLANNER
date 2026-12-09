@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { DEFAULT_PLAN, applyPreset, evaluate, num, pct, presetFieldsOf, simulate, usd, type Plan, type PresetFields } from '../../lib/engine'
 import { usePlan } from '../../stores/planStore'
-import { presetsFileName, usePresets, type PresetEntry } from '../../stores/presetStore'
+import { askName, presetsFileName, promptSaveAsNew, usePresets, type PresetEntry } from '../../stores/presetStore'
 import { Sec } from '../../components/ui'
 
 const RUNS = 1500
@@ -14,18 +14,6 @@ function summary(e: PresetEntry) {
   const odds = f.oddsMode === 'model' ? `model odds, edge ${num(f.edgeW)}%` : `your odds ${num(f.pT1)} / ${num(f.pT2)} / ${num(f.pT3)}%`
   const risk = f.riskMode === 'fixed' ? `${usd(f.riskFixed)} risk` : `${num(f.riskPct)}% of buffer`
   return { p, text: `${risk} - ${s.contracts} ${f.instrument}, ${num(s.stopPts)} pt stop - ${s.legs.map(l => `${l.label} ${num(l.r)}R`).join(' + ')} - ${odds}` }
-}
-
-/** Ask for a name until it is fine (or cancelled). */
-function askName(question: string, suggestion: string, problem: (n: string) => string | null): string | null {
-  let n: string | null = suggestion
-  for (;;) {
-    n = prompt(question, n ?? '')
-    if (n === null) return null
-    const why = problem(n)
-    if (!why) return n.trim()
-    alert(why)
-  }
 }
 
 export function PresetsWindow() {
@@ -41,7 +29,6 @@ export function PresetsWindow() {
     return { e, text: sm.text, sim: simulate(sm.p, RUNS) }
   }), [plan.account, saved, mine])          // eslint-disable-line react-hooks/exhaustive-deps
 
-  const inUseEntry = list.find(x => x.id === plan.planPreset)
   const doExport = () => {
     const blob = new Blob([st.exportJson()], { type: 'application/json' })
     const a = document.createElement('a')
@@ -56,15 +43,7 @@ export function PresetsWindow() {
       setMsg(`Imported ${r.mine} of your presets and ${r.saved} saved versions from ${file.name}${r.replaced ? ` (${r.replaced} with the same name replaced)` : ''}.`)
     } catch (err) { alert(err instanceof Error ? err.message : String(err)) }
   }
-  const saveAsNew = () => {
-    const from = inUseEntry?.label ?? 'your own plan'
-    const name = askName(`Save the plan as it is now as a NEW ${plan.account} preset.\nName it (e.g. "${plan.account} Standard - edge 58"):`,
-      `${inUseEntry?.label ?? plan.account} - copy`, n => st.nameProblem(plan.account, n))
-    if (name === null) return
-    const note = prompt('What changed or why (optional):', '')
-    st.saveAsNew(name, (note ?? '').trim(), from)
-    setMsg(`Saved "${name}". ${inUseEntry ? `${inUseEntry.label} is unchanged.` : ''}`)
-  }
+  const saveAsNew = () => { const m = promptSaveAsNew(); if (m) setMsg(m) }
 
   if (!list.length) return (
     <div className="frr"><div className="frr-warnbox">Pick the 25K, 50K, 250K or 300K account (Account and Risk window) to see its plan presets.</div></div>
